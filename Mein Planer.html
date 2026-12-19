@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mein Planer</title>
+<meta name="claude:search" content="Persönlicher Schulplaner als Handy-App im Stil von Todoist. Termine wie Mathearbeit mit Notizen, Lernseiten und Fotos, dazu ein Stundenplan Montag bis Freitag. Hell und dunkel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1d2330;--mut:#6b7385;--ac:#4a6cf7;--line:#e3e6ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141a;--card:#1c1f28;--tx:#eef0f6;--mut:#9aa2b5;--ac:#7b94ff;--line:#2b2f3b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:auto;padding:14px 14px 90px}
+h1{font-size:24px;margin:6px 0 12px}
+.card{background:var(--card);border-radius:16px;padding:12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1}
+button{font:inherit;border:0;border-radius:10px;padding:8px 12px;background:var(--ac);color:#fff}
+button.g{background:transparent;color:var(--ac);padding:4px 8px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.les{flex:0 0 auto;min-width:84px;border-radius:10px;padding:6px 8px;color:#111;font-size:13px;text-align:center}
+.les b{display:block;font-size:15px}
+.tbl{overflow-x:auto;margin-top:8px}
+table{border-collapse:separate;border-spacing:3px;width:100%;font-size:11px;min-width:420px}
+th{color:var(--mut);font-weight:600}
+td.t{color:var(--mut);white-space:nowrap;text-align:right;font-size:10px}
+td.c{border-radius:6px;text-align:center;color:#111;padding:5px 2px;font-weight:600}
+td.p{text-align:center;color:var(--mut);font-size:11px;padding:2px}
+.day{font-weight:700;margin:16px 0 6px;color:var(--mut);font-size:14px}
+.day.over{color:#d33}
+.task{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.task.done .ti{text-decoration:line-through;color:var(--mut)}
+.ti{font-weight:600}
+.tag{font-size:12px;color:var(--mut)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
+.det{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;white-space:pre-wrap}
+.ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ph img{width:76px;height:76px;object-fit:cover;border-radius:10px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:5}
+#sheet.on{display:flex}
+#form{background:var(--card);width:100%;max-width:560px;margin:auto;border-radius:20px 20px 0 0;padding:16px;max-height:90%;overflow:auto}
+input,textarea,select{width:100%;font:inherit;padding:10px;margin:5px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx)}
+#big{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:9}
+#big.on{display:flex}
+#big img{max-width:96%;max-height:96%}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+</style>
+</head>
+<body>
+<h1>Mein Planer</h1>
+
+<div class="card">
+  <div class="row"><b id="todayT">Heute</b><span class="sp"></span><button class="g" id="tg">Ganzer Plan</button></div>
+  <div class="strip" id="strip"></div>
+  <div class="tbl" id="tbl" hidden></div>
+</div>
+
+<div id="list"></div>
+<button class="fab" id="add" aria-label="Neuer Termin">+</button>
+
+<div id="sheet"><div id="form">
+  <h3 style="margin:0 0 6px">Neuer Termin</h3>
+  <input id="fT" placeholder="z. B. Mathearbeit">
+  <input id="fD" type="date">
+  <textarea id="fN" rows="3" placeholder="Notizen, z. B. Lernen: Seite 40–52"></textarea>
+  <input id="fP" type="file" accept="image/*" multiple>
+  <div class="ph" id="prev"></div>
+  <div class="row" style="margin-top:10px"><button class="g" id="cx">Abbrechen</button><span class="sp"></span><button id="sv">Speichern</button></div>
+</div></div>
+<div id="big"><img alt=""></div>
+
+<script>
+var C={WPFR:'#d4529c',Ph:'#3fb5a6',Ge:'#d9a24f',M:'#a8d84a',E:'#5aa9dc',Ek:'#9a52bb',D:'#f07a6a',Bio:'#4c9a52',AL:'#8fb08f',Ku:'#ff9a9a',Sp:'#2cc5c5',Ch:'#4a74d0',Eth:'#b0b0b0',KL:'#f5b562',PoWi:'#c7aee0'};
+var H=[['1','08:05–08:50'],['2','08:50–09:35'],['3','09:55–10:40'],['4','10:40–11:25'],['5','11:45–12:30'],['6','12:30–13:15'],['8','14:00–14:45'],['9','14:45–15:30']];
+// je Tag: Stunden 1,2,3,4,5,6,8,9 als [Fach, Raum, Lehrer]
+var Z=null;
+var TT=[
+[['WPFR','R02','FAS'],['Ph','Ph2','LU'],['Ge','R02','WZ'],['M','R02','GB'],['E','R02','WZ'],['Ek','R25','WZ'],Z,Z],
+[['D','R02','PS'],['M','R02','GB'],['Bio','Bio1','WZ'],['Bio','Bio1','WZ'],['AL','R02','WZ'],['AL','R02','WZ'],['WPFR','R02','FAS'],['WPFR','R02','FAS']],
+[['Ku','Kun1','GB'],['Ku','Kun1','GB'],['Sp','HTH1','RA'],['Sp','HTH1','RA'],['M','R02','GB'],['E','R02','WZ'],['KL','R02','WZ'],['PoWi','R02','WZ']],
+[['D','R02','PS'],['D','R02','PS'],['Ch','Ch2','SK'],['Ch','Ch2','SK'],['Eth','R04','LO/MO/HK/PHA'],['Eth','R04','LO/MO/HK/PHA'],Z,Z],
+[['E','R02','WZ'],['Ge','R02','WZ'],['M','R02','GB'],['D','R02','PS'],Z,Z,Z,Z]
+];
+var DN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'];
+var $=function(i){return document.getElementById(i)};
+var tasks=[];
+try{tasks=JSON.parse(localStorage.getItem('planer')||'[]')}catch(e){}
+var open={},pend=[];
+function save(){try{localStorage.setItem('planer',JSON.stringify(tasks))}catch(e){alert('Speicher voll – bitte weniger oder kleinere Fotos.')}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+function strip(){
+  var g=new Date().getDay(),di=g>=1&&g<=5?g-1:0;
+  $('todayT').textContent=(g>=1&&g<=5?'Heute · ':'Montag · ')+DN[di];
+  var h='';TT[di].forEach(function(l,i){if(l)h+='<div class="les" style="background:'+C[l[0]]+'"><b>'+l[0]+'</b>'+H[i][0]+'. Std · '+l[1]+'<br>'+H[i][1].slice(0,5)+'</div>'});
+  $('strip').innerHTML=h||'<span class="tag">Frei</span>';
+}
+function grid(){
+  var h='<table><tr><th></th>'+DN.map(function(d){return'<th>'+d.slice(0,2)+'</th>'}).join('')+'</tr>';
+  H.forEach(function(s,i){
+    if(i==6)h+='<tr><td class="p" colspan="6">Mittagspause</td></tr>';
+    h+='<tr><td class="t"><b>'+s[0]+'.</b><br>'+s[1].slice(0,5)+'</td>';
+    for(var d=0;d<5;d++){var l=TT[d][i];h+=l?'<td class="c" style="background:'+C[l[0]]+'">'+l[0]+'<br><span style="font-weight:400">'+l[1]+'</span></td>':'<td></td>'}
+    h+='</tr>';
+  });
+  $('tbl').innerHTML=h+'</table>';
+}
+$('tg').onclick=function(){var t=$('tbl');t.hidden=!t.hidden;this.textContent=t.hidden?'Ganzer Plan':'Zuklappen'};
+
+function fmt(d){
+  var t=iso(new Date()),n=new Date();n.setDate(n.getDate()+1);
+  if(d==t)return'Heute';if(d==iso(n))return'Morgen';
+  var x=new Date(d+'T12:00:00');return x.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+}
+function render(){
+  var t=iso(new Date()),by={};
+  tasks.slice().sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(k){(by[k.date]=by[k.date]||[]).push(k)});
+  var h='';
+  Object.keys(by).forEach(function(d){
+    h+='<div class="day'+(d<t?' over':'')+'">'+fmt(d)+(d<t?' · überfällig':'')+'</div>';
+    by[d].forEach(function(k){
+      h+='<div class="task'+(k.done?' done':'')+'"><div class="row"><input type="checkbox" data-c="'+k.id+'"'+(k.done?' checked':'')+'><div class="sp" data-o="'+k.id+'"><div class="ti">'+esc(k.title)+'</div><div class="tag">'+(k.note?'📝 ':'')+(k.photos.length?'📷 '+k.photos.length:'')+'</div></div></div>';
+      if(open[k.id]){
+        h+='<div class="det">'+(k.note?esc(k.note):'<span class="tag">Keine Notiz</span>')+'</div><div class="ph">'+k.photos.map(function(p,i){return'<img src="'+p+'" data-i="'+k.id+':'+i+'" alt="Foto">'}).join('')+'</div><div style="margin-top:8px"><button class="g" data-x="'+k.id+'">Löschen</button></div>';
+      }
+      h+='</div>';
+    });
+  });
+  $('list').innerHTML=h||'<div class="empty">Noch keine Termine.<br>Tipp auf + und trag die erste Arbeit ein.</div>';
+}
+$('list').onclick=function(e){
+  var t=e.target,id;
+  if(t.dataset.c){id=+t.dataset.c;tasks.forEach(function(k){if(k.id==id)k.done=t.checked});save();render()}
+  else if(t.dataset.x){if(confirm('Termin löschen?')){tasks=tasks.filter(function(k){return k.id!=t.dataset.x});save();render()}}
+  else if(t.dataset.i){var p=t.dataset.i.split(':');tasks.forEach(function(k){if(k.id==p[0]){$('big').querySelector('img').src=k.photos[p[1]];$('big').classList.add('on')}})}
+  else{var o=t.closest('[data-o]');if(o){open[o.dataset.o]=!open[o.dataset.o];render()}}
+};
+$('big').onclick=function(){this.classList.remove('on')};
+
+function shrink(f,cb){
+  var r=new FileReader();
+  r.onload=function(){var im=new Image();im.onload=function(){
+    var s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    cb(c.toDataURL('image/jpeg',.6))};im.src=r.result};
+  r.readAsDataURL(f);
+}
+$('fP').onchange=function(){
+  Array.prototype.forEach.call(this.files,function(f){shrink(f,function(u){pend.push(u);$('prev').innerHTML+='<img src="'+u+'" alt="Vorschau">'})});
+  this.value='';
+};
+$('add').onclick=function(){$('fT').value='';$('fN').value='';$('fD').value=iso(new Date());pend=[];$('prev').innerHTML='';$('sheet').classList.add('on')};
+$('cx').onclick=function(){$('sheet').classList.remove('on')};
+$('sv').onclick=function(){
+  var t=$('fT').value.trim();if(!t){$('fT').focus();return}
+  tasks.push({id:Date.now(),title:t,date:$('fD').value||iso(new Date()),note:$('fN').value,photos:pend,done:false});
+  save();$('sheet').classList.remove('on');render();
+};
+strip();grid();render();
+</script>
+</body>
+</html>
